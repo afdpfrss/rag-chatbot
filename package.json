@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "社内文書・FAQ の AI チャットボット(RAG)。根拠つきで回答、LLM は差し替え可能",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Suno12",
   "scripts": {
     "ingest": "tsx scripts/ingest.ts",
