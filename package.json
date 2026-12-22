@@ -1,0 +1,28 @@
+{
+  "name": "rag-chatbot",
+  "version": "1.0.0",
+  "description": "社内文書・FAQ の AI チャットボット(RAG)。根拠つきで回答、LLM は差し替え可能",
+  "type": "module",
+  "license": "MIT",
+  "author": "Suno12",
+  "scripts": {
+    "ingest": "tsx scripts/ingest.ts",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "screenshot": "node scripts/screenshot.mjs",
+    "export:cloudflare": "tsx scripts/export-cloudflare.ts",
+    "injection-demo": "tsx scripts/injection-demo.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

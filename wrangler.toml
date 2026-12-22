@@ -1,0 +1,22 @@
+# Cloudflare Workers へのデプロイ設定(未デプロイ。手順は README を参照)
+name = "rag-chatbot"
+main = "src/worker.ts"
+compatibility_date = "2025-01-01"
+
+[ai]
+binding = "AI"
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "rag-chatbot"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rag-chatbot"
+database_id = "<wrangler d1 create の出力の database_id>"
+
+[vars]
+TOP_K = "4"
+MIN_SCORE = "0.5"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
