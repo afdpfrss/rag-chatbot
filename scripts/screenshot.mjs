@@ -14,8 +14,8 @@ for (const q of questions) {
   await page.waitForFunction(() => !document.getElementById('send').disabled, null, { timeout: 120000 })
 }
 await page.locator('details.src summary').first().click()
-await page.screenshot({ path: 'docs/images/chat-desktop.png' })
+await page.screenshot({ path: `docs/images/${process.env.OUT ?? 'chat'}-desktop.png` })
 await page.setViewportSize({ width: 390, height: 800 })
-await page.screenshot({ path: 'docs/images/chat-mobile.png', fullPage: false })
+await page.screenshot({ path: `docs/images/${process.env.OUT ?? 'chat'}-mobile.png`, fullPage: false })
 await browser.close()
 console.log('docs/images/ に保存しました')

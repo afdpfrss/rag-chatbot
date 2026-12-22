@@ -13,7 +13,7 @@ export interface AiBinding {
  * - Node 上: CLOUDFLARE_ACCOUNT_ID と CLOUDFLARE_API_TOKEN で REST API を呼ぶ
  */
 export function workersAiLLM(env: Env, ai?: AiBinding, f: typeof fetch = fetch): LLM {
-  const model = env.WORKERS_AI_MODEL ?? '@cf/meta/llama-3.1-8b-instruct'
+  const model = env.WORKERS_AI_MODEL ?? '@cf/ibm-granite/granite-4.0-h-micro'
   return {
     id: `workersai:${model}`,
     async *chat(messages: ChatMessage[], signal) {
@@ -33,7 +33,9 @@ export function workersAiLLM(env: Env, ai?: AiBinding, f: typeof fetch = fetch):
       }
       for await (const d of sseData(body)) {
         if (d === '[DONE]') return
-        const t = JSON.parse(d).response
+        const j = JSON.parse(d)
+        // 旧形式(response)と、OpenAI 互換形式(choices[0].delta.content。思考用の reasoning_content は使わない)の両方に対応
+        const t = j.response ?? j.choices?.[0]?.delta?.content
         if (t) yield t as string
       }
     },

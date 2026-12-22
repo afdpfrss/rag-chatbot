@@ -5,3 +5,4 @@ data/index.json
 !.env.example
 .wrangler/
 *.log
+data/cloudflare/

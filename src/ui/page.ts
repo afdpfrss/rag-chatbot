@@ -81,7 +81,7 @@ async function ask(question) {
   box.scrollIntoView({ block: 'end' });
   try {
     const res = await fetch('api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) });
-    if (!res.ok || !res.body) throw new Error('サーバーエラー ' + res.status);
+    if (!res.ok || !res.body) { const j = await res.json().catch(() => null); throw new Error((j && j.error) || ('サーバーエラー ' + res.status)); }
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;

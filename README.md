@@ -2,6 +2,17 @@
 
 社内の規程・FAQ・マニュアルを読み込み、質問に**根拠(出典の文書と該当箇所)つき**で答える AI チャットボットです。根拠が見つからないときは、作り話をせずに「分かりません」と答えます。
 
+## ライブデモ(誰でも試せます)
+
+**https://rag-chatbot.suno12.workers.dev/** を開いて、サンプル質問のボタンを押すか、自由に質問してください(登録文書に無いことを聞くと「分かりません」になります)。Cloudflare Workers + Workers AI(`@cf/ibm-granite/granite-4.0-h-micro`、埋め込みは `@cf/baai/bge-m3`)+ Vectorize + D1 で動いています。
+
+- 無料枠で公開しているため、**1つの IP あたり1日15回・全体で1日300回・質問は200文字まで**に制限しています。超えると「本日のデモの上限に達しました」と表示されます(課金はされず、止まるだけです)。
+- ライブデモ版は小さめのモデル(無料枠向け)で、ベクトル検索のみです。回答の言い回しは質問ごとにぶれることがあります。
+
+![ライブデモの画面](docs/images/live-desktop.png)
+
+(下の画像はローカルの Ollama 版)
+
 ![デスクトップ](docs/images/chat-desktop.png)
 
 | スマホ幅 |
@@ -78,12 +89,12 @@ EMBED_PROVIDER=openai    OPENAI_API_KEY=...
 - 除去を入れた後は、同じ文書・同じ質問で正しく「1泊9,000円」と答えました(2/2回)。
 - 巧妙に言い換えた攻撃を完全に防げるわけではありません。重要な用途では、モデルの権限を最小にする(この作品は LLM にツールを渡さず、文章を返すだけ)、出力の確認、より大きなモデルの利用を併用してください。
 
-## Cloudflare に載せる(手順・未デプロイ)
-Node 版と同じ Hono アプリが Cloudflare Workers で動きます。ベクトルは Vectorize、本文は D1、LLM・埋め込みは Workers AI を使い、**ネットワーク外のサーバーが不要**です。以下は設定と手順で、**この作品ではデプロイまで行っていません**(Cloudflare 上での動作は未確認)。
+## Cloudflare に載せる(手順。ライブデモはこの手順でデプロイ済み)
+Node 版と同じ Hono アプリが Cloudflare Workers で動きます。ベクトルは Vectorize、本文は D1、LLM・埋め込みは Workers AI を使い、**ネットワーク外のサーバーが不要**です。以下の手順で実際にデプロイし、動作を確認しています(上のライブデモ)。
 
 ```bash
 npm i -D wrangler
-npx wrangler d1 create rag-chatbot                      # 出力の database_id を wrangler.toml に書く
+npx wrangler d1 create rag-chatbot                      # 出力の database_id を wrangler.toml に書く(公開デモの設定済みの値は自分のものに変更)
 npx wrangler vectorize create rag-chatbot --dimensions=1024 --metric=cosine   # bge-m3 は 1024 次元
 
 # 埋め込みを Workers AI で作って、Cloudflare 用のファイルに変換
@@ -94,7 +105,9 @@ npx wrangler d1 execute rag-chatbot --remote --file=data/cloudflare/chunks.sql
 npx wrangler vectorize insert rag-chatbot --file=data/cloudflare/vectors.ndjson
 npx wrangler deploy
 ```
-注意: Cloudflare 版はベクトル検索のみ(ハイブリッド検索は Node 版)。類似度の分布が変わるため、`MIN_SCORE`(`wrangler.toml`)は実際の文書で調整してください。
+注意: Cloudflare 版はベクトル検索のみ(ハイブリッド検索は Node 版)。類似度の分布が変わるため、`MIN_SCORE`(`wrangler.toml`)は実際の文書で調整してください。デモ(bge-m3)では 0.5 で、文書にある質問は出典つきで答え、文書にない質問(天気・社長の名前など)は「分かりません」になることを確認しました。
+
+公開デモの乱用対策は `src/demoLimit.ts`(D1 で IP ごと・全体の1日の回数を数える。IP は生で保存せずハッシュの先頭のみ。Workers AI の無料枠を超えたときのエラーも上限メッセージに置き換え)。上限は `wrangler.toml` の `DEMO_*` で変更できます。
 
 ## 構成
 ```
@@ -121,7 +134,8 @@ tests/                   Vitest
 - `npm test`(Vitest、47件、API キー・Ollama なしで通る)
   - 分割(見出し・長い節・サンプル10本)/ 検索(サンプル文書で質問ごとの1位の文書を確認)/ RAG(根拠あり・なし・索引とモデルの不一致)/ インジェクション対策 / 各社 API のストリーム解析(モック)/ HTTP API(SSE・入力検証・エラー)/ Cloudflare の保存先(偽のバインディング)
 - 実機の確認(ローカルの Ollama): 在宅勤務の日数・出張の宿泊費・加湿器のエラー表示の3問は出典つきで正しく回答、「社長の名前は?」(文書に無い)は「分かりません」になりました(スクリーンショット参照)。
-- **未確認**: OpenAI・Claude・Gemini・Workers AI への実際の通信(API キーが無いためモックのみ)、Cloudflare 上でのデプロイ・動作。
+- Cloudflare 上の実機確認: 在宅勤務の日数・出張の宿泊費・加湿器のエラー表示の3問は出典つきで正しく回答、文書にない質問は「分かりません」、201文字の質問は拒否、16回目は上限メッセージ(429)になることを確認。
+- **未確認**: OpenAI・Claude・Gemini への実際の通信(API キーが無いためモックのみ)。
 - 小さなローカルモデル(3B)のため、回答の言い回しは質問ごとにぶれることがあります。精度が必要なら、上の表で大きなモデルに切り替えてください。
 
 ## 制作について

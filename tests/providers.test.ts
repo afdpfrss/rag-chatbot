@@ -45,7 +45,7 @@ describe('LLM 接続先(モックの fetch)', () => {
     const ai = { run: vi.fn(async () => streamResponse(sse({ response: 'W' }, { response: 'AI' }, '[DONE]')).body) }
     const llm = createLLM({ LLM_PROVIDER: 'workersai' }, { ai })
     expect((await collect(llm.chat(msgs))).join('')).toBe('WAI')
-    expect(ai.run).toHaveBeenCalledWith('@cf/meta/llama-3.1-8b-instruct', expect.objectContaining({ stream: true }))
+    expect(ai.run).toHaveBeenCalledWith('@cf/ibm-granite/granite-4.0-h-micro', expect.objectContaining({ stream: true }))
   })
   it('API キーが無いときは、どの環境変数が必要か分かるエラー', async () => {
     const llm = createLLM({ LLM_PROVIDER: 'openai' }, { fetch: vi.fn() as any })
